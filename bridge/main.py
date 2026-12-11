@@ -1,6 +1,7 @@
 """Мост Telegram -> MAX: читает сообщения из Telegram-групп и пересылает их в MAX."""
 
 from __future__ import annotations
+import os
 
 import asyncio
 import logging
@@ -545,7 +546,13 @@ async def main() -> None:
     )
 
     max_ready = asyncio.Event()
-    tg_bot = Bot(token=settings.telegram_bot_token)
+    tg_api_base = os.getenv("TELEGRAM_API_BASE", "").strip()
+    if tg_api_base:
+        from aiogram.client.session.aiohttp import AiohttpSession
+        from aiogram.client.telegram import TelegramAPIServer
+        tg_bot = Bot(token=settings.telegram_bot_token, session=AiohttpSession(api=TelegramAPIServer.from_base(tg_api_base)))
+    else:
+        tg_bot = Bot(token=settings.telegram_bot_token)
     alerts = AlertManager(tg_bot, settings)
     archive = Archive(settings.archive_file, settings.archive_retention_days)
     outbox = Outbox(
